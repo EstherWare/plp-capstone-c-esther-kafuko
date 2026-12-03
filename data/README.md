@@ -1,23 +1,32 @@
-# Dataset Documentation, Grain, and Ethics & Privacy Statement
+# Data documentation and ethics
 
-## 1. Data Source, Licence, and Access Details
-* **Dataset:** Kenya County Crop Yield, Climate & Agro-Ecological Indicators (2018–2025)
-* **Reference Baseline:** Grounded in published county-level agricultural production statistics from the **Kenya National Bureau of Statistics (KNBS) Economic Survey / Statistical Abstract** and seasonal rainfall profiles from **FAOSTAT / CHIRPS**.
-* **Reproducible Generator:** `data/generate_data.py` (`seed = 2026`, `n = 5,640` crop-season observations across all 47 Kenyan counties).
-* **Licence:** Open Data / Educational & Public-Good Analytical Use (CC BY 4.0).
-* **Date Accessed / Generated:** December 2, 2026.
+## Source, licence, and dates
 
-## 2. Relational Schema & Table Grain
-The dataset consists of two relational tables loaded into SQLite (`data/kenya_agri.db`):
+- **Source:** The deterministic synthetic data generator in `data/generate_data.py` (seed `2026`). The generated records are not official KNBS, FAOSTAT, or CHIRPS data, and the script does not download or use those datasets.
+- **Generated:** December 2, 2026.
+- **Date accessed:** Not applicable; no external data source was accessed.
+- **Licence:** No separate licence is assigned to the generated data in this repository. There is no repository licence file. The previous statement that this data was CC BY 4.0 was unsupported and should not be relied on.
+- **Reproduction:** From the repository root, install `requirements.txt` and run `notebooks/01_cleaning.ipynb`. It calls `generate_kenya_agri_data(seed=2026)`.
 
-1. **`counties` (Dimension Table — 47 rows)**
-   * **Grain:** One row per Kenyan county (`county_id` PK).
-   * **Fields:** `county_id`, `county_name`, `region`, `agro_zone` (Highland, Lake Basin, Coastal, Semi-Arid, Arid), `extension_officers`, `avg_elevation_m`.
-2. **`crop_production` (Fact Table — 5,640 rows before cleaning)**
-   * **Grain:** One row per county, year (2018–2025), planting season (`Long Rains` vs. `Short Rains`), and staple crop (`Maize`, `Beans`, `Sorghum`, `Irish Potatoes`).
-   * **Fields:** `record_id` (PK), `county_id` (FK), `year`, `season`, `crop`, `area_planted_ha`, `production_tonnes`, `rainfall_mm`, `avg_temp_c`, `fertilizer_subsidy_pct`, `yield_t_ha` (derived).
+The county attributes and yield/rainfall relationships are illustrative assumptions encoded in the generator. They are not measurements or verified estimates for Kenyan counties. Do not use the generated values for agricultural planning, policy, or budget allocation.
 
-## 3. Ethics & Privacy Statement (Kenya Data Protection Act, 2019)
-* **Personal & Sensitive Data Assessment:** Under the **Kenya Data Protection Act (2019)**, individual smallholder farmer names, national ID numbers, mobile phone numbers (M-Pesa/subsidy voucher contacts), and household GPS coordinates constitute Personally Identifiable Information (PII) and sensitive socioeconomic data.
-* **De-identification & Aggregation Controls:** This dataset contains **zero individual farmer records**. All agricultural production, area planted, and subsidy figures are aggregated strictly at the **county-by-season level** (`n >= 1,200` smallholder households per county stratum).
-* **Re-identification Prevention:** No household identifiers, phone numbers, or sub-ward coordinates are stored or published. Consequently, no published chart, SQL output, Excel workbook, or Looker Studio map can identify any individual farmer or household.
+## Table grain and fields
+
+The generator defines 47 counties in `counties` (one row per county). It creates 3,008 base combinations in `crop_production` (47 counties × 8 years × 2 seasons × 4 crops), then adds a second synthetic reporting record for each combination. The generated table therefore has two records per county/year/season/crop combination, but no reporting-block identifier to distinguish them. It then injects data-quality issues, including 24 duplicate `record_id` rows, and 10 records with an invalid county ID. The raw table has 6,040 rows; after duplicate and orphan removal, the cleaned table has 6,006 rows. Missing values and invalid areas are imputed, and 14 generated production outliers are rescaled.
+
+### `counties` (dimension table)
+
+- **Grain:** One row per generated county (47 rows).
+- **Fields:** `county_id` (key), `county_name`, `region`, `agro_zone`, `avg_elevation_m`, `extension_officers`.
+
+### `crop_production` (fact table)
+
+- **Generated grain:** Two synthetic records per county/year/season/crop combination; the records have unique `record_id` values but no block identifier.
+- **Fields:** `record_id`, `county_id`, `year`, `season`, `crop`, `area_planted_ha`, `production_tonnes`, `rainfall_mm`, `avg_temp_c`, `fertilizer_subsidy_pct`, `report_date`, and derived `yield_t_ha`.
+- **Cleaning fields:** `was_imputed` and `is_rescaled_outlier` flag processed rows.
+
+## Ethics and privacy statement
+
+This generator creates synthetic county-level rows; it does not contain records about real farmers or households. Its schema has no names, national IDs, phone numbers, household coordinates, or other person-level identifiers, and it has no sensitive personal fields. No personal data were collected, removed, or pseudonymised. The generator does not model a count of households represented by each row; claims about household sample sizes or farmer coverage would be unsupported.
+
+Published values therefore do not identify individual people because they are generated values with no underlying individual records. This does not constitute a privacy review of any future real dataset: if real records are substituted, document the actual personal/sensitive fields, lawful handling, minimisation or pseudonymisation, aggregation thresholds, and disclosure risks before publishing outputs.

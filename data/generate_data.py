@@ -1,7 +1,7 @@
 """
-Reproducible Dataset Generator for Track C Capstone:
-Kenya County Crop Yield, Climate & Agro-Ecological Indicators (2018-2025)
-Grounded in KNBS Economic Survey & FAOSTAT/CHIRPS regional profiles.
+Generate a deterministic synthetic Track C dataset for demonstrating an
+agricultural analytics workflow. Values are not official KNBS, FAOSTAT, or
+CHIRPS observations and must not be used for real-world decisions.
 """
 import numpy as np
 import pandas as pd
@@ -82,7 +82,7 @@ def generate_kenya_agri_data(seed: int = 2026):
 
     rows = []
     rec_num = 1
-    # Drought shock years in Kenya: 2019 (short/long deficit) and 2022 (severe Horn of Africa drought)
+    # Illustrative lower-rainfall scenario years; these are generator assumptions, not observations.
     year_rain_factor = {
         2018: 1.12, 2019: 0.84, 2020: 1.08, 2021: 0.88,
         2022: 0.72, 2023: 1.05, 2024: 1.10, 2025: 0.96
