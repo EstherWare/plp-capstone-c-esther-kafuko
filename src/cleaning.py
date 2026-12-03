@@ -1,161 +1,132 @@
 """
-Reusable Data Auditing & Cleaning Pipeline for Kenya Agricultural Dataset.
+Reusable Data Auditing & Cleaning Pipeline for Real World Bank Sub-Saharan Africa
+Agricultural & Climate Indicators (1990-2023).
 Evaluates all six data quality dimensions and returns (clean_df, cleaning_log).
 """
 import numpy as np
 import pandas as pd
 
 
-def audit_crop_data(prod_df: pd.DataFrame, counties_df: pd.DataFrame) -> pd.DataFrame:
+def audit_wb_data(raw_long_df: pd.DataFrame, countries_df: pd.DataFrame) -> pd.DataFrame:
     """
-    Audits raw crop_production against the six data quality dimensions.
-    Returns a structured audit summary DataFrame.
+    Audits raw World Bank long-format indicator extract across all six quality dimensions.
     """
-    dup_count = int(prod_df.duplicated(subset=["record_id"]).sum())
+    dup_count = int(raw_long_df.duplicated(subset=["country_code", "year", "indicator_code"]).sum())
 
-    standard_crops = {"Maize", "Beans", "Sorghum", "Irish Potatoes"}
-    standard_seasons = {"Long Rains", "Short Rains"}
-    inconsistent_text = int(
-        (~prod_df["crop"].isin(standard_crops)).sum()
-        + (~prod_df["season"].isin(standard_seasons)).sum()
-    )
+    inconsistent_codes = int((raw_long_df["country_code"].str.strip() != raw_long_df["country_code"]).sum())
 
-    missing_rain = int(prod_df["rainfall_mm"].isna().sum())
-    missing_sub = int(prod_df["fertilizer_subsidy_pct"].isna().sum())
+    missing_vals = int(raw_long_df["value"].isna().sum())
 
-    slash_dates = int(prod_df["report_date"].astype(str).str.contains("/").sum())
-    invalid_area = int((pd.to_numeric(prod_df["area_planted_ha"], errors="coerce") <= 0).sum())
+    invalid_years = int(((raw_long_df["year"] < 1990) | (raw_long_df["year"] > 2023)).sum())
 
-    # Unit-error outliers: yield > 40 t/ha (physically impossible for Kenyan smallholder staples)
-    temp_area = pd.to_numeric(prod_df["area_planted_ha"], errors="coerce")
-    temp_prod = pd.to_numeric(prod_df["production_tonnes"], errors="coerce")
-    implied_yield = np.where(temp_area > 0, temp_prod / temp_area, np.nan)
-    outlier_count = int((implied_yield > 40.0).sum())
+    # Check extreme yield spikes (> 15,000 kg/ha) or negative values
+    yield_rows = raw_long_df[raw_long_df["indicator_name"] == "cereal_yield_kg_ha"]
+    outlier_yields = int(((yield_rows["value"] <= 0) | (yield_rows["value"] > 15000)).sum())
 
-    valid_county_ids = set(counties_df["county_id"].unique())
-    orphan_count = int((~prod_df["county_id"].isin(valid_county_ids)).sum())
+    valid_codes = set(countries_df["country_code"].unique())
+    orphan_codes = int((~raw_long_df["country_code"].isin(valid_codes)).sum())
 
-    audit_rows = [
+    return pd.DataFrame([
         {
             "Dimension": "1. Uniqueness",
-            "Issue": "Exact duplicate record_id entries",
-            "Column": "record_id",
+            "Issue": "Duplicate (country_code, year, indicator_code) records",
+            "Column": "country_code, year, indicator_code",
             "Rows_Affected": dup_count,
-            "Resolution": "Drop duplicate record_id rows keeping first occurrence"
+            "Resolution": "Deduplicate on composite key keeping first valid API record"
         },
         {
             "Dimension": "2. Consistency",
-            "Issue": "Leading/trailing spaces and inconsistent casing",
-            "Column": "crop, season",
-            "Rows_Affected": inconsistent_text,
-            "Resolution": "Strip whitespace and apply Title Case standardization"
+            "Issue": "Whitespace or casing variance in ISO-3 country codes",
+            "Column": "country_code",
+            "Rows_Affected": inconsistent_codes,
+            "Resolution": "Normalize country_code via strip().upper()"
         },
         {
             "Dimension": "3. Completeness",
-            "Issue": "Missing seasonal rainfall and subsidy coverage values",
-            "Column": "rainfall_mm, fertilizer_subsidy_pct",
-            "Rows_Affected": missing_rain + missing_sub,
-            "Resolution": "Impute rainfall by county-season median; subsidy by crop median + add flag"
+            "Issue": "Unreported country-year World Bank indicator gaps (e.g., periodic precipitation/fertilizer)",
+            "Column": "value",
+            "Rows_Affected": missing_vals,
+            "Resolution": "Pivot to country-year panel; impute gaps via country median & flag via was_imputed"
         },
         {
             "Dimension": "4. Validity",
-            "Issue": "Slash-formatted dates (YYYY/MM/DD) and non-positive area (<= 0 ha)",
-            "Column": "report_date, area_planted_ha",
-            "Rows_Affected": slash_dates + invalid_area,
-            "Resolution": "Normalize dates to ISO YYYY-MM-DD; replace area <= 0 with county-crop median"
+            "Issue": "Out-of-range years or non-numeric indicator values",
+            "Column": "year, value",
+            "Rows_Affected": invalid_years,
+            "Resolution": "Coerce numeric types, enforce 1990-2023 window, create ISO report_date"
         },
         {
             "Dimension": "5. Accuracy",
-            "Issue": "Unit-entry spikes (kg entered as tonnes, yield > 40 t/ha)",
-            "Column": "production_tonnes",
-            "Rows_Affected": outlier_count,
-            "Resolution": "Rescale 100x unit-entry spikes (/ 100) and flag via is_rescaled_outlier"
+            "Issue": "Non-positive or implausible yield entries (<= 0 or > 15,000 kg/ha)",
+            "Column": "cereal_yield_kg_ha",
+            "Rows_Affected": outlier_yields,
+            "Resolution": "Replace implausible values with NaN prior to country median imputation"
         },
         {
             "Dimension": "6. Integrity",
-            "Issue": "Orphan foreign keys referencing unknown county_id ('KE99')",
-            "Column": "county_id",
-            "Rows_Affected": orphan_count,
-            "Resolution": "Exclude orphan county records with no valid county metadata"
+            "Issue": "Unmatched ISO-3 country codes absent from SSA countries table",
+            "Column": "country_code",
+            "Rows_Affected": orphan_codes,
+            "Resolution": "Inner-join against verified 48-country SSA reference dimension"
         },
-    ]
-    return pd.DataFrame(audit_rows)
+    ])
 
 
-def clean_crop_data(prod_df: pd.DataFrame, counties_df: pd.DataFrame):
+def clean_wb_data(raw_long_df: pd.DataFrame, countries_df: pd.DataFrame):
     """
-    Cleans raw crop_production data and merges county metadata.
-
-    Parameters:
-        prod_df (pd.DataFrame): Raw crop production records.
-        counties_df (pd.DataFrame): Reference table of 47 Kenyan counties.
+    Cleans raw World Bank indicator data, pivots to country-year grain,
+    imputes missing values transparently, and merges country metadata.
 
     Returns:
         tuple: (clean_df, cleaning_log)
     """
     log = []
-    df = prod_df.copy()
+    df = raw_long_df.copy()
     initial_rows = len(df)
 
-    # 1. Uniqueness: Deduplicate by record_id
-    df = df.drop_duplicates(subset=["record_id"]).reset_index(drop=True)
-    log.append(f"[Uniqueness] Removed {initial_rows - len(df)} duplicate rows based on record_id.")
+    # 1. Uniqueness
+    df["country_code"] = df["country_code"].astype(str).str.strip().str.upper()
+    df = df.drop_duplicates(subset=["country_code", "year", "indicator_code"]).reset_index(drop=True)
+    log.append(f"[Uniqueness] Deduplicated raw API extract ({initial_rows:,} -> {len(df):,} rows).")
 
-    # 2. Consistency: Normalize text columns
-    df["crop"] = df["crop"].astype(str).str.strip().str.title()
-    df["season"] = df["season"].astype(str).str.strip().str.title()
-    log.append("[Consistency] Standardized 'crop' and 'season' strings using strip().title().")
+    # 2. Integrity
+    valid_codes = set(countries_df["country_code"].unique())
+    df = df[df["country_code"].isin(valid_codes)].reset_index(drop=True)
+    log.append(f"[Integrity] Verified all records match {len(valid_codes)} Sub-Saharan African country codes.")
 
-    # 3. Integrity: Remove orphan foreign keys not in counties_df
-    valid_ids = set(counties_df["county_id"].unique())
-    orphan_mask = ~df["county_id"].isin(valid_ids)
-    orphan_n = int(orphan_mask.sum())
-    df = df[~orphan_mask].reset_index(drop=True)
-    log.append(f"[Integrity] Removed {orphan_n} orphan rows with invalid county_id (e.g., 'KE99').")
+    # 3. Validity & Pivot to Country-Year Grain
+    df["value"] = pd.to_numeric(df["value"], errors="coerce")
+    panel = df.pivot(
+        index=["country_code", "year"],
+        columns="indicator_name",
+        values="value"
+    ).reset_index()
+    panel.columns.name = None
+    panel["report_date"] = panel["year"].astype(str) + "-12-31"
+    log.append(f"[Validity] Pivoted indicators into {len(panel):,} country-year observations with ISO report_date.")
 
-    # 4. Validity: Normalize report_date to ISO YYYY-MM-DD and fix non-positive area_planted_ha
-    df["report_date"] = pd.to_datetime(
-        df["report_date"].astype(str).str.replace("/", "-", regex=False)
-    ).dt.strftime("%Y-%m-%d")
+    # 4. Accuracy: Guard against non-positive yields
+    bad_yield = (panel["cereal_yield_kg_ha"] <= 0) | (panel["cereal_yield_kg_ha"] > 15000)
+    panel.loc[bad_yield, "cereal_yield_kg_ha"] = np.nan
+    log.append(f"[Accuracy] Flagged and nullified {int(bad_yield.sum())} implausible cereal yield entries.")
 
-    df["area_planted_ha"] = pd.to_numeric(df["area_planted_ha"], errors="coerce")
-    invalid_area_mask = df["area_planted_ha"].isna() | (df["area_planted_ha"] <= 0)
-    invalid_area_n = int(invalid_area_mask.sum())
-    df.loc[invalid_area_mask, "area_planted_ha"] = np.nan
-    df["area_planted_ha"] = df["area_planted_ha"].fillna(
-        df.groupby(["county_id", "crop"])["area_planted_ha"].transform("median")
-    )
-    log.append(f"[Validity] Standardized dates to ISO format and imputed {invalid_area_n} non-positive area values.")
+    # 5. Completeness: Track & impute missing indicator values using country median then sub-region median
+    ind_cols = ["cereal_yield_kg_ha", "cereal_prod_tonnes", "arable_land_pct", "annual_precip_mm", "fertilizer_kg_ha"]
+    panel["was_imputed"] = panel[ind_cols].isna().any(axis=1)
+    imputed_rows = int(panel["was_imputed"].sum())
 
-    # 5. Completeness: Impute missing rainfall_mm and fertilizer_subsidy_pct with flags
-    df["rainfall_mm"] = pd.to_numeric(df["rainfall_mm"], errors="coerce")
-    df["fertilizer_subsidy_pct"] = pd.to_numeric(df["fertilizer_subsidy_pct"], errors="coerce")
+    merged = pd.merge(panel, countries_df, on="country_code", how="inner")
+    for col in ind_cols:
+        merged[col] = merged[col].fillna(merged.groupby("country_code")[col].transform("median"))
+        merged[col] = merged[col].fillna(merged.groupby("sub_region")[col].transform("median"))
+        merged[col] = merged[col].fillna(merged[col].median())
 
-    df["was_imputed"] = df["rainfall_mm"].isna() | df["fertilizer_subsidy_pct"].isna()
-    imputed_n = int(df["was_imputed"].sum())
+    # 6. Derived metrics
+    merged["yield_t_ha"] = (merged["cereal_yield_kg_ha"] / 1000.0).round(3)
+    merged.insert(0, "record_id", [f"WB{i:04d}" for i in range(1, len(merged) + 1)])
+    log.append(f"[Completeness] Imputed gaps across {imputed_rows:,} country-year rows via country/sub-region medians.")
 
-    df["rainfall_mm"] = df["rainfall_mm"].fillna(
-        df.groupby(["county_id", "season"])["rainfall_mm"].transform("median")
-    )
-    df["fertilizer_subsidy_pct"] = df["fertilizer_subsidy_pct"].fillna(
-        df.groupby("crop")["fertilizer_subsidy_pct"].transform("median")
-    )
-    log.append(f"[Completeness] Imputed {imputed_n} rows with missing rainfall or subsidy values using group medians.")
-
-    # 6. Accuracy: Correct 100x unit-entry errors (yield > 40 t/ha) and compute yield_t_ha
-    df["production_tonnes"] = pd.to_numeric(df["production_tonnes"], errors="coerce")
-    raw_yield = df["production_tonnes"] / df["area_planted_ha"]
-    df["is_rescaled_outlier"] = raw_yield > 40.0
-    rescaled_n = int(df["is_rescaled_outlier"].sum())
-    df.loc[df["is_rescaled_outlier"], "production_tonnes"] = (
-        df.loc[df["is_rescaled_outlier"], "production_tonnes"] / 100.0
-    )
-
-    df["yield_t_ha"] = (df["production_tonnes"] / df["area_planted_ha"]).round(3)
-    log.append(f"[Accuracy] Rescaled {rescaled_n} 100x unit-entry production outliers and computed yield_t_ha.")
-
-    # 7. Enrich with county attributes for downstream analysis
-    clean_df = pd.merge(df, counties_df, on="county_id", how="inner")
-    log.append(f"[Complete] Final clean dataset contains {len(clean_df):,} validated records across {clean_df['county_id'].nunique()} counties.")
-
-    return clean_df, log
+    return merged, log
+    
+            
+         
