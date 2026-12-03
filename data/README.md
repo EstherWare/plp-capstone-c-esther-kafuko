@@ -25,8 +25,13 @@ The generator defines 47 counties in `counties` (one row per county). It creates
 - **Fields:** `record_id`, `county_id`, `year`, `season`, `crop`, `area_planted_ha`, `production_tonnes`, `rainfall_mm`, `avg_temp_c`, `fertilizer_subsidy_pct`, `report_date`, and derived `yield_t_ha`.
 - **Cleaning fields:** `was_imputed` and `is_rescaled_outlier` flag processed rows.
 
-## Ethics and privacy statement
+## Ethics and Privacy (Section 3.23)
 
-This generator creates synthetic county-level rows; it does not contain records about real farmers or households. Its schema has no names, national IDs, phone numbers, household coordinates, or other person-level identifiers, and it has no sensitive personal fields. No personal data were collected, removed, or pseudonymised. The generator does not model a count of households represented by each row; claims about household sample sizes or farmer coverage would be unsupported.
+| Review item | Fields and handling |
+|---|---|
+| Personal or directly identifying fields | None. The schema contains no names, national IDs, phone numbers, household coordinates, or person-level identifiers. |
+| Sensitive personal fields | None. No records about real farmers or households are used. |
+| Removed or pseudonymised fields | None were collected, so none were removed or pseudonymised. County names are generated geographic labels, not identifiers attached to people. |
+| Published-output protections | Values are generated at county/crop/season level and do not represent individual records. No household counts or farmer sample sizes are modelled; claims about household coverage would be unsupported. |
 
-Published values therefore do not identify individual people because they are generated values with no underlying individual records. This does not constitute a privacy review of any future real dataset: if real records are substituted, document the actual personal/sensitive fields, lawful handling, minimisation or pseudonymisation, aggregation thresholds, and disclosure risks before publishing outputs.
+This generator creates synthetic county-level rows, not observations about real people. Published values therefore cannot identify individuals because there are no underlying individual records. This does not constitute a privacy review of any future real dataset: if real records are substituted, document the actual personal/sensitive fields, lawful handling, minimisation or pseudonymisation, aggregation thresholds, and disclosure risks before publishing outputs.

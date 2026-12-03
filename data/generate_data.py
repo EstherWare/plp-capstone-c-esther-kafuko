@@ -73,7 +73,7 @@ def generate_kenya_agri_data(seed: int = 2026):
     counties = counties.rename(columns={"county_id_pk": "county_id", "county_id": "county_name"})
 
     # 2. Fact Table: 47 counties x 8 years (2018-2025) x 2 seasons x 4 crops = 3,008 base combinations
-    # Plus sub-county ward/reporting unit replicates (2 reporting blocks per stratum -> 6,016 rows)
+    # Add a second synthetic reporting record per combination (6,016 rows total).
     years = list(range(2018, 2026))
     seasons = ["Long Rains", "Short Rains"]
     crops = ["Maize", "Beans", "Sorghum", "Irish Potatoes"]
