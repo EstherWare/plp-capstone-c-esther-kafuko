@@ -1,7 +1,12 @@
 import pandas as pd
 
-
 def clean_data(df):
+    """
+    Cleans healthcare patient dataset
+    Returns:
+        clean dataframe
+        cleaning log
+    """
 
     cleaning_log = []
 
@@ -14,44 +19,41 @@ def clean_data(df):
             f"Removed {duplicates} duplicate rows"
         )
 
-    missing_values = df.isnull().sum().sum()
+    columns_to_remove = [
+        "first_name",
+        "last_name",
+        "phone",
+        "email"
+    ]
 
-    cleaning_log.append(
-        f"Found {missing_values} missing values"
-    )
+    for col in columns_to_remove:
+        if col in df.columns:
+            df = df.drop(columns=[col])
 
-    df.columns = (
-        df.columns
-        .str.lower()
-        .str.strip()
-    )
+            cleaning_log.append(
+                f"Removed {col} for privacy"
+            )
 
-    cleaning_log.append(
-        "Standardized column names"
-    )
+    if (
+        "admission_date" in df.columns
+        and "discharge_date" in df.columns
+    ):
 
-    if "email" in df.columns:
-        df = df.drop(columns=["email"])
-        cleaning_log.append(
-            "Removed email field for privacy"
+        df["admission_date"] = pd.to_datetime(
+            df["admission_date"]
         )
 
-    if "phone" in df.columns:
-        df = df.drop(columns=["phone"])
-        cleaning_log.append(
-            "Removed phone field for privacy"
+        df["discharge_date"] = pd.to_datetime(
+            df["discharge_date"]
         )
 
-    if "first_name" in df.columns:
-        df = df.drop(columns=["first_name"])
-        cleaning_log.append(
-            "Removed first_name field for privacy"
-        )
+        df["length_of_stay"] = (
+            df["discharge_date"]
+            - df["admission_date"]
+        ).dt.days
 
-    if "last_name" in df.columns:
-        df = df.drop(columns=["last_name"])
         cleaning_log.append(
-            "Removed last_name field for privacy"
+            "Created length_of_stay field"
         )
 
     return df, cleaning_log
