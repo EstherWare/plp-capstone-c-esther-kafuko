@@ -2,35 +2,42 @@
 
 ## Big Idea
 
-This project analyzes 17,498 **synthetic** healthcare visits to demonstrate a
-reproducible workflow for a Hospital Operations Manager. The analysis can
-illustrate how to review department workload and billing, but it does not
-describe an actual hospital and should not drive operational decisions.
+Demonstrate a reproducible analytics workflow for a Hospital Operations Manager
+to examine visit volume and bill patterns. The Kaggle publisher describes this
+dataset as simulated; these results do not describe an actual hospital. Source:
+[Healthcare Patient Analytics Dataset](https://www.kaggle.com/datasets/abbas829/healthcare-patient-analytics-dataset),
+licensed CC BY-SA 4.0.
 
 ## Key Findings
 
-- The clean SQLite table contains 17,498 patient visit records.
-- Dermatology has the most visits (2,583), while counts across all seven
-  departments are relatively even (2,457–2,583).
-- Total synthetic billing is $2.763 billion and average billing is $157,927.
-- Mean length of stay is 180.8 days. This is an unrealistic generator artifact,
-  not a representative hospital benchmark.
-- A two-sided Welch t-test comparing male and female average bills is not
-  statistically significant (p=0.1924, alpha=0.05). This does not prove that
-  the group means are equivalent.
+- The raw and cleaned tables each contain 17,498 visit records.
+- Orthopedics has the highest volume (2,581 visits); department counts range
+  from 2,453 to 2,581.
+- Total billing is 1,762,344,327.14 source units and mean billing is 100,716.90
+  source units. Currency is not specified by the source.
+- Mean stay is 282.8 days over 13,116 chronologically valid date pairs. There
+  are 4,382 rows where discharge precedes admission.
+- Cancer records have the highest mean bill amount (103,293.18 source units)
+  among diagnosis categories.
+- A two-sided Welch test comparing male and female bills is not statistically
+  significant at alpha=0.05 (p=0.6142). Failing to reject the null does not
+  prove equal means; `Other` records are not included in this two-group test.
 
 ## Recommendations
 
-1. Replace the synthetic source with approved, governed hospital data before
-   making resource-allocation decisions.
-2. Validate billing units and length-of-stay definitions with stakeholders; do
-   not operationalize the generated 180.8-day average.
-3. If confirmed on real data, monitor monthly department volume, costs, and stay
-   lengths to identify changes for further investigation.
+1. Keep conclusions limited to simulated records; do not make real staffing or
+   clinical decisions from them.
+2. Investigate the 4,382 reversed admission/discharge pairs before interpreting
+   length of stay, and report the valid denominator.
+3. Confirm billing units and definitions with the source before describing costs.
+4. Validate any candidate patterns using approved real data before proposing
+   operational changes.
 
 ## Business Impact and Limitations
 
-The workflow demonstrates how aggregated analysis could support capacity and
-cost reviews. No real-world financial or patient-outcome impact can be estimated
-from synthetic records. The data do not establish causal relationships or
-forecast demand, and all measures require validation before operational use.
+The deliverable demonstrates a reproducible audit, cleaning, SQL, and reporting
+workflow. No real-world financial or patient outcome impact can be inferred
+from simulated data. The source does not specify a billing currency or a
+detailed generation method. The chronology issue affects 4,382 records; the
+length-of-stay average uses only 13,116 valid date pairs. Statistical findings
+are descriptive and do not establish causation.

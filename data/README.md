@@ -1,89 +1,57 @@
 # Data Documentation
 
-## Dataset Source
+## Source, license, and access
 
-This project uses a deterministic synthetic healthcare dataset generated from
-`data/generate_dataset.py`. The generator creates 17,498 synthetic patient
-visit records; no real patient records are included.
+- **Dataset:** [Healthcare Patient Analytics Dataset](https://www.kaggle.com/datasets/abbas829/healthcare-patient-analytics-dataset)
+- **Publisher:** Abbas829 on Kaggle
+- **License:** CC BY-SA 4.0. Attribute the dataset publisher and share adaptations under the same license.
+- **Accessed:** 08 December 2026
+- **Local file:** `data/healthcare_data.csv` (17,498 records; approximately 2.6 MB)
 
-## License
+The Kaggle page describes the data as simulated/synthetic. The original CSV is
+included in this repository; no generator is used. It is small enough to store
+directly in GitHub.
 
-CC0 1.0 Universal, for the generated dataset.
+## Table grain and fields
 
-## Generation Date
+One row represents one synthetic patient visit. The supplied CSV contains:
 
-08 December 2026. The CSV can be recreated by running `python
-data/generate_dataset.py` from the repository root.
+| Field | Description |
+|---|---|
+| `patient_id` | Synthetic patient identifier |
+| `first_name`, `last_name` | Synthetic name fields |
+| `age` | Age in years |
+| `gender` | Gender category (`Female`, `Male`, or `Other`) |
+| `phone`, `email` | Synthetic contact fields |
+| `department` | Hospital department |
+| `diagnosis` | Diagnosis category |
+| `treatment` | Treatment category |
+| `admission_date`, `discharge_date` | Visit date fields |
+| `status` | Visit status |
+| `bill_amount` | Synthetic bill amount; currency/unit is not specified by the source |
 
-## Dataset Description
+## Ethics and privacy
 
-This dataset contains synthetic healthcare patient analytics data designed for healthcare analytics, visualization, and operational analysis.
+The data are described by the publisher as synthetic, not real patient records.
+Nonetheless, the raw file includes direct-identifier-like fields
+(`patient_id`, names, phone, and email). Age, gender, diagnosis, treatment,
+status, dates, and billing are sensitive when connected to an individual.
 
-## Table Grain
+`src/cleaning.py` removes the identifier-like fields before analysis. Published
+results are aggregate tables and charts; no individual rows or identifiers are
+published. The dashboard and reports are for educational analysis only, not
+clinical decisions. The data license is not a substitute for privacy review.
 
-One row represents a single patient healthcare visit.
+## Preparation limitations
 
-## Key Fields
+The raw data has 17,498 records and no observed missing values, exact duplicate
+rows, or duplicate patient IDs. A chronology audit finds 4,382 rows where the
+discharge date precedes admission. These rows remain available for analyses
+unrelated to length of stay, but their derived `length_of_stay` is set to
+missing. Length-of-stay statistics therefore use only the 13,116 chronologically
+valid records. This is a material source-data limitation and should be stated
+when presenting those results.
 
-- `patient_id`
-- `first_name`
-- `last_name`
-- `phone`
-- `email`
-- `age`
-- `gender`
-- `admission_date`
-- `discharge_date`
-- `department`
-- `diagnosis`
-- `treatment`
-- `status`
-- `bill_amount`
-
-## Intended Use
-
-The dataset will be used to:
-
-- Analyze patient demographics
-- Evaluate healthcare utilization patterns
-- Compare departmental performance
-- Assess treatment costs
-- Compare utilization, billing, and length-of-stay patterns
-- Support operational decision-making
-
----
-
-# Ethics and Privacy Statement
-
-## Personal or Sensitive Fields
-
-The raw synthetic file contains synthetic names, phone numbers, email addresses,
-and a patient identifier. Age, gender, diagnosis, treatment, status, admission
-and discharge dates, and billing amount can also be sensitive or identifying
-when associated with an individual. These fields are synthetic and do not refer
-to real people, but they are treated as privacy-sensitive fields.
-
-## Data Protection Measures
-
-To protect privacy:
-
-- Patient identifiers, names, phone numbers, and emails are removed by the
-  reusable cleaning pipeline.
-- Identifiers are removed before the cleaned records are analyzed; the
-  anonymized row-level table is used for analysis, while published outputs are
-  aggregated.
-- Analysis will focus on aggregated trends and summaries.
-- Individual patient records will not be displayed in reports or dashboards.
-
-## Pseudonymization and Removal
-
-The raw synthetic identifiers are pseudonymous labels. The cleaning pipeline
-removes direct identifiers and never uses them in published aggregates.
-
-## Responsible Reporting
-
-Published charts, dashboards, and reports will present aggregated statistics only. Results are reported at departmental, regional, age-group, or population level to prevent identification of individuals.
-
-## Ethical Considerations
-
-The analysis is intended solely for educational and analytical purposes. Findings should not be used for clinical decision-making or treatment recommendations.
+The data dictionary and source do not define billing currency, methodology for
+generating the observations, or whether the date fields reflect actual
+admissions. Do not treat its results as real-world hospital benchmarks.

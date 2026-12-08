@@ -1,57 +1,60 @@
--- 1. Total clean patient visit records.
-SELECT COUNT(*) AS total_patients
+-- Queries run against database/healthcare.db after notebooks/01_cleaning.ipynb.
+-- Identifier-like columns have been removed from patients.
+
+-- 1. Count all cleaned visit rows (including rows with invalid date order).
+SELECT COUNT(*) AS total_visits
 FROM patients;
 
 
--- 2. Average bill across all clean patient records.
-SELECT ROUND(AVG(bill_amount), 2) AS average_bill
-FROM patients;
-
-
--- 3. Patient volume by department.
+-- 2. Compare visit volumes by department.
 SELECT department,
-       COUNT(*) AS patient_count
+       COUNT(*) AS visits
 FROM patients
 GROUP BY department
-ORDER BY patient_count DESC;
+ORDER BY visits DESC;
 
 
--- 4. GROUP BY with HAVING: departments with more than 2,400 patients.
+-- 3. GROUP BY with HAVING: retain departments with more than 2,500 visits.
 SELECT department,
-       COUNT(*) AS patient_count
+       COUNT(*) AS visits
 FROM patients
 GROUP BY department
-HAVING COUNT(*) > 2400
-ORDER BY patient_count DESC;
+HAVING COUNT(*) > 2500
+ORDER BY visits DESC;
 
 
--- 5. Window function: rank departments by total billing.
+-- 4. Window function: rank departments by total bill amount.
 SELECT department,
-       SUM(bill_amount) AS total_billing,
-       RANK() OVER (
-           ORDER BY SUM(bill_amount) DESC
-       ) AS revenue_rank
+       SUM(bill_amount) AS total_billing_source_units,
+       RANK() OVER (ORDER BY SUM(bill_amount) DESC) AS billing_rank
 FROM patients
 GROUP BY department
-ORDER BY revenue_rank;
+ORDER BY billing_rank;
 
 
--- 6. JOIN: combine patient volume with department care category.
+-- 5. JOIN visits to the project-defined department analytic grouping.
 SELECT p.department,
-       d.category,
-       COUNT(*) AS patient_count
+       d.analytic_group,
+       COUNT(*) AS visits
 FROM patients AS p
 JOIN departments AS d
   ON p.department = d.department
-GROUP BY p.department, d.category
-ORDER BY patient_count DESC;
+GROUP BY p.department, d.analytic_group
+ORDER BY visits DESC;
 
 
--- 7. KPI trend: admissions and average billing by month.
-SELECT strftime('%Y-%m', admission_date) AS admission_month,
-       COUNT(*) AS patient_count,
-       ROUND(AVG(bill_amount), 2) AS average_bill
+-- 6. Compare diagnosis volumes and average bill amount in source units.
+SELECT diagnosis,
+       COUNT(*) AS visits,
+       ROUND(AVG(bill_amount), 2) AS mean_bill_source_units
 FROM patients
-WHERE admission_date IS NOT NULL
-GROUP BY strftime('%Y-%m', admission_date)
+GROUP BY diagnosis
+ORDER BY visits DESC;
+
+
+-- 7. Monthly visit counts by admission date; descriptive, not a forecast.
+SELECT strftime('%Y-%m', admission_date) AS admission_month,
+       COUNT(*) AS visits
+FROM patients
+GROUP BY admission_month
 ORDER BY admission_month;

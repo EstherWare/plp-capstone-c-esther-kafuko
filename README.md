@@ -24,25 +24,20 @@ Determine which departments, diagnoses, and patient groups require the greatest 
 
 The project will be considered successful if it:
 
-- Identifies meaningful healthcare utilization patterns.
-- Provides actionable recommendations supported by data.
-- Produces a reproducible analytical workflow.
-- Delivers a stakeholder-friendly dashboard.
-- Supports informed decision-making through clear visualizations and analysis.
+- Reports issue counts for all six quality dimensions, with every cleaning
+  exclusion or retained-invalid-field decision explained.
+- Removes all direct identifiers from the analysis table and persists all
+  retained source visits with a cleaning log in SQLite.
+- Provides at least five runnable SQL queries, including JOIN, HAVING, and a
+  window function.
+- Defines the numerator/denominator and units for every KPI and reports a
+  two-sided statistical test at alpha = 0.05 with a correct interpretation.
+- Publishes the chart/report, two-page executive summary, filterable Excel
+  table, and a presentation of no more than ten slides.
 
 ## Dataset
 
-**Synthetic Healthcare Patient Analytics Dataset**
-
-The dataset is generated deterministically by `data/generate_dataset.py`. It
-contains 17,498 synthetic patient visits with age, gender, admission and
-discharge dates, department, diagnosis, treatment, status, and billing fields.
-The source, license, privacy statement, table grain, and field documentation are
-in `data/README.md`.
-
-**Source:** in-repository synthetic data generator, `data/generate_dataset.py`
-**License:** CC0 1.0 Universal (generated dataset)
-**Generated:** 08 December 2026; no external dataset was accessed.
+The project uses the Kaggle [Healthcare Patient Analytics Dataset](https://www.kaggle.com/datasets/abbas829/healthcare-patient-analytics-dataset) by Abbas829, described by its publisher as simulated/synthetic. The original 17,498-row CSV is included at `data/healthcare_data.csv`. **License:** CC BY-SA 4.0. **Accessed:** 08 December 2026. Field definitions and privacy notes are documented in `data/README.md`.
 
 ## Tools Used
 
@@ -92,30 +87,39 @@ Developed a Looker Studio dashboard, stakeholder summary report, executive summa
 
 ## Key Findings
 
-- Analyzed 17,498 synthetic patient visit records.
-- Dermatology had the highest visit count (2,583); department volumes were
-  otherwise relatively evenly distributed.
-- Total synthetic billing was $2.763 billion and average billing was $157,927.
-- Mean length of stay was 180.8 days; this long average is a property of the
-  synthetic generator and should not be treated as a real-world benchmark.
+- The raw file contains 17,498 simulated visits with no missing values, exact
+  duplicate rows, or duplicate patient IDs.
+- 4,382 records have a discharge date before admission. They are retained for
+  other analyses, but excluded from length-of-stay calculations; the 13,116
+  valid records average 282.8 days.
+- Orthopedics has the most visits (2,581 of 17,498); department counts range
+  from 2,453 to 2,581.
+- Total billing is 1,762,344,327.14 source units and mean billing is
+  100,716.90 units. The dataset does not specify currency.
+- Cancer records have the highest mean bill amount (103,293.18 source units)
+  among diagnosis groups; this is descriptive and not evidence of treatment
+  cost differences in real healthcare.
 - A two-sided Welch t-test found no statistically significant difference in
-  average billing between male and female records (p=0.1924, alpha=0.05).
-- The synthetic data has no demonstrated seasonal admission pattern; trends
-  should not be interpreted as real demand forecasts.
+  mean billing for male vs female records (p=0.6142, alpha=0.05). The `Other`
+  category is not part of this two-group test.
 
 ## Recommendations
 
-1. Validate department workload patterns with approved hospital data before
-   adjusting staffing or operational resources.
-2. Monitor diagnoses associated with higher billing amounts to support cost management initiatives.
-3. Investigate drivers of extended patient stays and improve discharge planning processes.
-4. Use admission trends to improve workforce scheduling and capacity planning.
-5. Continue using healthcare analytics to support evidence-based decision-making.
+1. Treat the results as an analysis of simulated data, not evidence for actual
+   staffing or clinical decisions.
+2. Resolve or investigate the 4,382 reversed date pairs before using length of
+   stay; report the valid denominator alongside any stay statistic.
+3. Confirm billing currency and definitions with the source before interpreting
+   cost measures.
+4. Validate these patterns against approved real-world data before proposing
+   operational changes.
 
 ## Dashboard
 
 Looker Studio Dashboard (the repository also includes a static preview in
-`reports/dashboard.png`; open this link while signed out to verify reviewer access):
+`reports/dashboard.png`). Before submitting, confirm the live link is publicly
+accessible and that its displayed metrics match the corrected analysis; the
+static preview is current but its filter labels are not interactive:
 
 https://datastudio.google.com/reporting/5757a553-25f0-4266-9a9b-fcaa1f0a6b1a
 
@@ -144,6 +148,13 @@ pip install -r requirements.txt
 1. notebooks/01_cleaning.ipynb
 2. notebooks/02_eda.ipynb
 3. notebooks/03_analysis.ipynb
+
+After running the notebooks, rebuild the dashboard preview, executive-summary
+PDF, presentation PDF, and Excel workbook from the SQLite output:
+
+```bash
+python reports/build_reports.py
+```
 
 ## Deliverables
 
