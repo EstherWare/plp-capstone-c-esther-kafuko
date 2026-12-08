@@ -32,9 +32,13 @@ The project will be considered successful if it:
 
 ## Dataset
 
-**Healthcare Patient Analytics Dataset**
+**Synthetic Healthcare Patient Analytics Dataset**
 
-The dataset contains patient demographic information, clinical diagnoses, treatments, hospital admissions, discharges, departmental assignments, patient status information, and billing records.
+The dataset is generated deterministically by `data/generate_dataset.py`. It
+contains 17,498 synthetic patient visits with age, gender, admission and
+discharge dates, department, diagnosis, treatment, status, and billing fields.
+The source, license, privacy statement, table grain, and field documentation are
+in `data/README.md`.
 
 ## Tools Used
 
@@ -103,7 +107,7 @@ Developed a Looker Studio dashboard, stakeholder summary report, executive summa
 
 Looker Studio Dashboard:
 
-PASTE YOUR PUBLIC LOOKER STUDIO LINK HERE { https://datastudio.google.com/reporting/5757a553-25f0-4266-9a9b-fcaa1f0a6b1a }
+https://datastudio.google.com/reporting/5757a553-25f0-4266-9a9b-fcaa1f0a6b1a
 
 ## How to Run
 

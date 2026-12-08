@@ -2,18 +2,17 @@
 
 ## Dataset Source
 
-Healthcare Patient Analytics Dataset
-
-Source:
-https://www.kaggle.com/datasets/abbas829/healthcare-patient-analytics-dataset
+This project uses a deterministic synthetic healthcare dataset generated from
+`data/generate_dataset.py`. The generator creates 17,498 synthetic patient
+visit records; no real patient records are included.
 
 ## License
 
-CC BY-SA 4.0
+CC0 1.0 Universal, for the generated dataset.
 
 ## Date Accessed
 
-07 December 2026
+08 December 2026
 
 ## Dataset Description
 
@@ -25,18 +24,20 @@ One row represents a single patient healthcare visit.
 
 ## Key Fields
 
-- patient_id
-- visit_date
-- age_group
-- gender
-- region
-- department
-- treatment_type
-- visit_type
-- length_of_stay_days
-- treatment_cost
-- recovery_score
-- readmission_risk
+- `patient_id`
+- `first_name`
+- `last_name`
+- `phone`
+- `email`
+- `age`
+- `gender`
+- `admission_date`
+- `discharge_date`
+- `department`
+- `diagnosis`
+- `treatment`
+- `status`
+- `bill_amount`
 
 ## Intended Use
 
@@ -55,23 +56,24 @@ The dataset will be used to:
 
 ## Personal or Sensitive Fields
 
-The dataset contains the following potentially identifiable information:
-
-- patient_id
-
-No names, phone numbers, emails, national identification numbers, or physical addresses are included.
+The raw synthetic file contains synthetic names, phone numbers, email addresses,
+and patient identifiers. Because it is synthetic, these values do not refer to
+real people, but they are treated as privacy-sensitive fields.
 
 ## Data Protection Measures
 
 To protect privacy:
 
-- Patient identifiers will not be used in published reports.
+- - Patient identifiers, names, phone numbers, and emails are removed by the
+  reusable cleaning pipeline.
+- The cleaning pipeline uses only aggregate-level operational fields for analysis.
 - Analysis will focus on aggregated trends and summaries.
 - Individual patient records will not be displayed in reports or dashboards.
 
 ## Pseudonymization and Removal
 
-The dataset uses synthetic patient identifiers. No direct personal identifiers are included.
+The raw synthetic identifiers are pseudonymous labels. The cleaning pipeline
+removes direct identifiers and never uses them in published aggregates.
 
 ## Responsible Reporting
 
