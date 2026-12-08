@@ -40,6 +40,10 @@ discharge dates, department, diagnosis, treatment, status, and billing fields.
 The source, license, privacy statement, table grain, and field documentation are
 in `data/README.md`.
 
+**Source:** in-repository synthetic data generator, `data/generate_dataset.py`
+**License:** CC0 1.0 Universal (generated dataset)
+**Generated:** 08 December 2026; no external dataset was accessed.
+
 ## Tools Used
 
 - Python
@@ -88,16 +92,21 @@ Developed a Looker Studio dashboard, stakeholder summary report, executive summa
 
 ## Key Findings
 
-- Analyzed 17,498 healthcare patient records.
-- Cardiology and General Medicine were among the highest-volume departments.
-- Billing amounts varied significantly across diagnosis categories.
-- The average patient length of stay was approximately 182 days.
-- Patient admissions fluctuated throughout the reporting period.
-- Departmental workload patterns highlighted opportunities for improved resource planning.
+- Analyzed 17,498 synthetic patient visit records.
+- Dermatology had the highest visit count (2,583); department volumes were
+  otherwise relatively evenly distributed.
+- Total synthetic billing was $2.763 billion and average billing was $157,927.
+- Mean length of stay was 180.8 days; this long average is a property of the
+  synthetic generator and should not be treated as a real-world benchmark.
+- A two-sided Welch t-test found no statistically significant difference in
+  average billing between male and female records (p=0.1924, alpha=0.05).
+- The synthetic data has no demonstrated seasonal admission pattern; trends
+  should not be interpreted as real demand forecasts.
 
 ## Recommendations
 
-1. Prioritize staffing and operational resources within high-volume departments.
+1. Validate department workload patterns with approved hospital data before
+   adjusting staffing or operational resources.
 2. Monitor diagnoses associated with higher billing amounts to support cost management initiatives.
 3. Investigate drivers of extended patient stays and improve discharge planning processes.
 4. Use admission trends to improve workforce scheduling and capacity planning.
@@ -105,7 +114,8 @@ Developed a Looker Studio dashboard, stakeholder summary report, executive summa
 
 ## Dashboard
 
-Looker Studio Dashboard:
+Looker Studio Dashboard (the repository also includes a static preview in
+`reports/dashboard.png`; open this link while signed out to verify reviewer access):
 
 https://datastudio.google.com/reporting/5757a553-25f0-4266-9a9b-fcaa1f0a6b1a
 

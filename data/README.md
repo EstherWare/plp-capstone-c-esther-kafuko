@@ -10,9 +10,10 @@ visit records; no real patient records are included.
 
 CC0 1.0 Universal, for the generated dataset.
 
-## Date Accessed
+## Generation Date
 
-08 December 2026
+08 December 2026. The CSV can be recreated by running `python
+data/generate_dataset.py` from the repository root.
 
 ## Dataset Description
 
@@ -47,7 +48,7 @@ The dataset will be used to:
 - Evaluate healthcare utilization patterns
 - Compare departmental performance
 - Assess treatment costs
-- Investigate readmission risk factors
+- Compare utilization, billing, and length-of-stay patterns
 - Support operational decision-making
 
 ---
@@ -57,16 +58,20 @@ The dataset will be used to:
 ## Personal or Sensitive Fields
 
 The raw synthetic file contains synthetic names, phone numbers, email addresses,
-and patient identifiers. Because it is synthetic, these values do not refer to
-real people, but they are treated as privacy-sensitive fields.
+and a patient identifier. Age, gender, diagnosis, treatment, status, admission
+and discharge dates, and billing amount can also be sensitive or identifying
+when associated with an individual. These fields are synthetic and do not refer
+to real people, but they are treated as privacy-sensitive fields.
 
 ## Data Protection Measures
 
 To protect privacy:
 
-- - Patient identifiers, names, phone numbers, and emails are removed by the
+- Patient identifiers, names, phone numbers, and emails are removed by the
   reusable cleaning pipeline.
-- The cleaning pipeline uses only aggregate-level operational fields for analysis.
+- Identifiers are removed before the cleaned records are analyzed; the
+  anonymized row-level table is used for analysis, while published outputs are
+  aggregated.
 - Analysis will focus on aggregated trends and summaries.
 - Individual patient records will not be displayed in reports or dashboards.
 
